@@ -7,7 +7,7 @@ from src.analyze.radial_filter import RadialProfileFilter
 from src.analyze.diffraction_normalizer import DiffractionNormalizer
 # from Iavg_loader import load_intensity_profiles
 
-analyze_directory = r"C:\Users\ab177\Desktop\diffraction_results\1013long\analysis_logic_test"
+analyze_directory = r"C:\Users\ab177\Desktop\diffraction_results\lds58CCL4\analysis_logic_test"
 
 # Initialize the filter
 filter_processor = RadialProfileFilter(analyze_directory)

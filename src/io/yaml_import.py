@@ -92,7 +92,7 @@ class XPSIntensityMultiLoader:
             
             if energies:
                 dataset = XPSDataSet(
-                    energies=sorted(energies),
+                    energies=energies,
                     avgs=avgs,
                     sems=sems,
                     stds=stds,
@@ -137,25 +137,33 @@ class XPSIntensityMultiLoader:
             
         return combined
     
-    def get_combined_data_baseline(self) -> List[List]:
+    def get_combined_data_baseline(self, remove_bkg = False) -> List[List]:
         """
         Returns list in the requested format:
         [[energy1, [avg1, avg2, ...], [x1, x2, ...], [sem1, sem2, ...]], ...]
         Sorted by energy
+        normalized?
+        Added tag to remove bkg(so as for compatability across different exps, test, avg now in np.array)
         """
         combined = []
         
         # Collect everything
         all_entries = []
         for dataset in self.datasets:
+            #find bkg
+            bkg = (np.array(dataset.avgs[0]) + np.array(dataset.avgs[1])) / 2
+
             for i, energy in enumerate(dataset.energies):
                 avg = dataset.avgs[i]
                 n_points = len(avg)
                 x_pos = (np.arange(n_points) + 1) * self.step
                 sem = dataset.sems[i]
 
+                if remove_bkg:
+                    avg = np.array(avg) - bkg
+
                 bscale = 0
-                for normi in range(400,500):
+                for normi in range(300,400):
                     bscale += avg[normi]
                 for k in range(n_points):
                     avg[k] /= bscale
@@ -183,6 +191,78 @@ class XPSIntensityMultiLoader:
             return "no data"
         all_energies = [e for ds in self.datasets for e in ds.energies]
         return f"{min(all_energies):.3f} – {max(all_energies):.3f} eV"
+
+    @staticmethod
+    def data_to_yaml(
+        data: List[List],
+        yaml_path: str,
+        xps0: float,
+        sample_count: Optional[int] = None,
+        source_file: Optional[str] = None,
+        std_list: Optional[List[List[float]]] = None
+    ) -> None:
+        """
+        Convert get_combined_data() output format to YAML format compatible with load_yaml().
+        
+        Parameters
+        ----------
+        data : List[List]
+            Format: [[energy, [avg...], [x_pos...], [sem...]], ...]
+            Output from get_combined_data() or get_combined_data_baseline()
+        yaml_path : str
+            Path to output YAML file
+        xps0 : float
+            Reference XPS value used to calculate xps_value from energy
+            energy = (xps0 - xps_value) / (C0 * 0.5 * 10 ** -9)
+            So xps_value = xps0 - energy * (C0 * 0.5 * 10 ** -9)
+        sample_count : int, optional
+            Sample count for metadata. If None, will be omitted.
+        source_file : str, optional
+            Source file name for metadata. If None, will be omitted.
+        std_list : List[List[float]], optional
+            List of std arrays corresponding to each energy.
+            If provided, must have same length as data.
+        """
+        C0 = 299792458
+        
+        yaml_dict = {}
+        
+        for i, entry in enumerate(data):
+            energy, avg, x_pos, sem = entry
+            
+            # Reverse calculation: xps_value = xps0 - energy * (C0 * 0.5 * 10 ** -9)
+            xps_value = xps0 - energy * (C0 * 0.5 * 10 ** -9)
+            xps_key = f"xps_{xps_value:.5f}"
+            
+            # Build metadata
+            metadata = {
+                "xps_value": float(xps_value)
+            }
+            if sample_count is not None:
+                metadata["sample_count"] = sample_count
+            if source_file is not None:
+                metadata["source_file"] = source_file
+            
+            # Build statistics
+            statistics = {
+                "avg": [float(v) for v in avg],
+                "sem": [float(v) for v in sem]
+            }
+            
+            # Add std if provided
+            if std_list is not None and i < len(std_list):
+                statistics["std"] = [float(v) for v in std_list[i]]
+            
+            yaml_dict[xps_key] = {
+                "metadata": metadata,
+                "statistics": statistics
+            }
+        
+        # Write to YAML file
+        with open(yaml_path, 'w', encoding='utf-8') as f:
+            yaml.dump(yaml_dict, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        
+        print(f"Saved {len(data)} spectra to {yaml_path}")
 
 def convert_to_xarray(
     data_list: List[List],

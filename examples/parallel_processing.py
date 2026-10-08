@@ -6,24 +6,28 @@ sys.path.insert(0, project_root)
 from pathlib import Path
 from src.processor.expdir_processor import DirectoryProcessor
 
-Expdata_folder = Path(r"E:\20251011\5_longscan_42deg_uv62p4deg_1\fist_AndorEMCCD")
-Result_folder = Path(r"C:\Users\ab177\Desktop\diffraction_results\1011long")
+Expdata_folder = Path(r"Z:\20260926\1_Decane-CCl4_longdelay1_IR70deg\First_AndorEMCCD")
+Result_folder = Path(r"C:\Users\ab177\Desktop\diffraction_results\260926")
 
 # Initialize DirectoryProcessor
 processor = DirectoryProcessor(
     result_directory=Result_folder,
     data_directory=Expdata_folder,
-    xps_grouping_param='180.362	180.2121	179.67246	179.664965	179.65747	179.649975	\
-        179.643979	179.639482	179.634985	179.630488	179.625991	179.621494	179.616997	\
-        179.6125	179.608003	179.603506	179.599009	179.594512	179.590015	179.585518	\
-        179.581021	179.575025	179.56753	179.560035	179.55254	179.545045	179.53755	\
-        179.52256	179.50757	179.49258	179.47759	179.4626',  # str of xps values copied from data_acquisition_logfile.
+    xps_grouping_param='267.8092775	267.659422	267.0450145	267.0300289	267.0150434	267.0000578	266.9850723\
+        	266.9551012	266.9101445	266.8352168	266.760289	266.6104335	266.460578	266.3107225	266.0110115\
+            265.561445	264.8121675	264.06289	262.564335	259.567225	256.570115	252.07445\
+            244.581675	237.0889	222.10335	207.1178	192.13225',  
+            # str of xps values copied from data_acquisition_logfile.
     xray_removal_param=[15, 0.7],  # [beam_threshold, expansion_threshold_ratio]
-    center_fitting_param=[70, 100, 721, 692],  # [inner_radius, outer_radius, center_x, center_y]
+    center_fitting_param=[100, 200, 467, 484],  # [inner_radius, outer_radius, center_x, center_y]
     azimuthal_avg_param=[720, 720],  # [radius, num_bins]
     background_directory="default",
     data_mask_directory="default"
 )
+
+#REMEMBER TO CHANGE THE FOLDER DIRECTORY!!!
+#REMEMBER TO CHANGE THE FOLDER DIRECTORY!!!
+#REMEMBER TO CHANGE THE FOLDER DIRECTORY!!!
 
 # Process sequentially
 #processor.process_in_sequence("analysis_in_sequence")

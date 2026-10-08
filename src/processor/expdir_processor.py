@@ -18,7 +18,7 @@ class DirectoryProcessor:
     def __init__(self,
                  result_directory: str,
                  data_directory:str,
-                 xps_grouping_param: List[float],
+                 xps_grouping_param: str,
                  xray_removal_param: List[float],
                  center_fitting_param: List[float],
                  azimuthal_avg_param: List[float],

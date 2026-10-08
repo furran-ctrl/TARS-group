@@ -1,0 +1,20 @@
+{
+  "result_directory": "C:\\Users\\ab177\\Desktop\\diffraction_results\\1013longccl4",
+  "background_directory": "default",
+  "data_mask_directory": "default",
+  "xps_grouping_param": "198.3798\t198.2299\t198.117475\t198.108481\t198.102485\t        198.097988\t198.093491\t198.088994\t198.084497\t198.08\t198.075503\t198.071006\t198.066509\t198.062012\t            198.057515\t198.053018\t198.048521\t198.042525\t198.03503\t198.027535\t198.02004\t198.00505",
+  "xray_removal_param": [
+    15,
+    0.7
+  ],
+  "center_fitting_param": [
+    70,
+    100,
+    719,
+    711
+  ],
+  "azimuthal_avg_param": [
+    720,
+    720
+  ]
+}

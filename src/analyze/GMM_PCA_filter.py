@@ -15,7 +15,7 @@ class XPSFilter:
         self.cluster_size = 500
         
     def _get_radial_cols(self, df):
-        return [f'radial_bin_{i:03d}' for i in range(0,255,8)]
+        return [f'radial_bin_{i:03d}' for i in range(50,255,8)]
 
     def _apply_gmm(self, df, n_comp, label_suffix):
         """Internal helper to apply PCA + GMM logic."""
@@ -207,19 +207,38 @@ class XPSFilter:
         print("\nAuto-batch processing complete.")
 
     def visualize_gmm(self, pca_features, labels, title):
+        data_idx = np.arange(len(labels))
         if self.n_pca >= 3:
-            plt.figure(figsize=(6, 4))
+            fig, axes = plt.subplots(2, 1, figsize=(8, 8), constrained_layout=True)
+
+            axes[0].scatter(data_idx, labels, c=labels, cmap='viridis', s=10)
+            axes[0].set_title(f"{title} - Cluster ID by Data Index")
+            axes[0].set_xlabel("Data Index")
+            axes[0].set_ylabel("Cluster ID")
+            axes[0].grid(True, alpha=0.3)
+
             # Plot against PC2 and PC3 since PC1 was most likely intensity
-            plt.scatter(pca_features[:, 1], pca_features[:, 2], c=labels, cmap='viridis', s=5)
-            plt.title(title)
-            plt.colorbar(label="Cluster ID")
+            scatter = axes[1].scatter(pca_features[:, 1], pca_features[:, 2], c=labels, cmap='viridis', s=5)
+            axes[1].set_title(f"{title} - PCA View")
+            axes[1].set_xlabel("PC2")
+            axes[1].set_ylabel("PC3")
+            fig.colorbar(scatter, ax=axes[1], label="Cluster ID")
             plt.show()
         else:
             print('n_pca < 3, plotting with PC1,PC2')
-            plt.figure(figsize=(6, 4))
-            # Plot against PC2 and PC3 since PC1 was most likely intensity
-            plt.scatter(pca_features[:, 0], pca_features[:, 1], c=labels, cmap='viridis', s=5)
-            plt.title(title)
-            plt.colorbar(label="Cluster ID")
+            fig, axes = plt.subplots(2, 1, figsize=(8, 8), constrained_layout=True)
+
+            axes[0].scatter(data_idx, labels, c=labels, cmap='viridis', s=10)
+            axes[0].set_title(f"{title} - Cluster ID by Data Index")
+            axes[0].set_xlabel("Data Index")
+            axes[0].set_ylabel("Cluster ID")
+            axes[0].grid(True, alpha=0.3)
+
+            # Plot against PC1 and PC2 for the lower-dimensional case
+            scatter = axes[1].scatter(pca_features[:, 0], pca_features[:, 1], c=labels, cmap='viridis', s=5)
+            axes[1].set_title(f"{title} - PCA View")
+            axes[1].set_xlabel("PC1")
+            axes[1].set_ylabel("PC2")
+            fig.colorbar(scatter, ax=axes[1], label="Cluster ID")
             plt.show()
 

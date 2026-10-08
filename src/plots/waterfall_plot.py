@@ -1,7 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: float, filename: str = ''):
+def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: float, filename: str = '',
+                               plot_std: bool = True, xlim: int = 50):
     """
     Generates the final customized waterfall plot of Percentage Difference (PD).
 
@@ -51,7 +52,7 @@ def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: 
 
         # Calculate PD
         with np.errstate(divide='ignore', invalid='ignore'):
-            PD = np.divide(I - I_0, I_0, out=np.zeros_like(I_0, dtype=float), where=I_0!=0) * 100
+            PD = np.divide(-I + I_0, I_0, out=np.zeros_like(I_0, dtype=float), where=I_0!=0) * 100
         
         q = radial_distance
         
@@ -63,7 +64,7 @@ def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: 
         # Plot the curve
         ax.plot(q, PD_curve, color=curve_color, linewidth=1.2)
 
-        if has_std_dev := (len(group) > 3):
+        if has_std_dev := (len(group) > 3) and plot_std:
             std_dev = np.array(group[3]) * np.sqrt(2) * 100  # Estimate std of A-B/A = sqrt(2)*std(A)/avg(A)
             # Calculate upper and lower bounds for 3σ (68.3% confidence)
             upper_bound = PD + 3 * std_dev + vertical_offset
@@ -129,6 +130,9 @@ def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: 
     ax.set_yticks(time_tick_positions)
     ax.set_yticklabels(pd_baseline_labels)
     ax.tick_params(axis='y', which='major', length=5) 
+
+    ax.invert_yaxis()       # Now latest time is at the top
+    ax_time.invert_yaxis()
     
     # 8. Set Labels and Title
     title = (f"Waterfall Plot of Percentage Difference (PD) - Aligned\n"
@@ -136,6 +140,9 @@ def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: 
     ax.set_title(title, fontsize=14)
     ax.set_xlabel('$q$ (Normalized Radial Distance)', fontsize=12)
     ax.set_ylabel('Percentage Difference ($\%PD$)', fontsize=12, loc='top')
+
+    if xlim != 50:
+        ax.set_xlim(0,xlim)
     
     ax.grid() # Turn off all default grid lines
     plt.tight_layout()
@@ -144,4 +151,124 @@ def plot_waterfall_diffraction(data: list, scale: float, width_to_height_ratio: 
         plt.savefig(filename)
         print(f"Final aligned waterfall plot saved as '{filename}'")
 
+def wayward_waterfall(data: list, scale: float, width_to_height_ratio: float, removebkg = False, filename: str = ''):
+    """
+    Offers premium modified customizable waterfall plotting!
+    """
+    # 1. Sort data by XPS value and Reverse Order (Biggest XPS at the bottom, i=0)
+    sorted_data = sorted(data, key=lambda x: x[0], reverse=False)
 
+    # 2. Identify and calculate Background (I_0) from the two largest XPS groups (now at the end)
+    bg_group_1 = sorted_data[0] 
+    bg_group_2 = sorted_data[1]
+    I_0 = (np.array(bg_group_1[1]) + np.array(bg_group_2[1])) / 2
+
+    # 3. Setup Figure Dimensions (Width fixed at 8)
+    plot_width = 8
+    plot_height = plot_width / width_to_height_ratio
+    fig, ax = plt.subplots(figsize=(plot_width, plot_height))
+    time_tick_positions = []
+    # Define the constant vertical step in %PD for visual separation (e.g., 4% PD separation)
+    vertical_step_PD = 1.0 * scale 
+
+    colors = plt.cm.gist_earth(np.linspace(0.05, 0.8, 8))
+
+    # 4. Process and Plot Each Group
+    for i, group in enumerate(sorted_data):
+        xps_value = group[0]
+
+        if removebkg:
+            I = -np.array(group[1]) + I_0
+        else:
+            I = -np.array(group[1]) 
+
+        radial_distance = np.array(group[2])
+        # Vertical offset is proportional to the index 'i'
+        vertical_offset = i * vertical_step_PD
+        I_curve = I + vertical_offset
+        curve_color = colors[i % len(colors)]
+        # Plot the curve
+        ax.plot(radial_distance, I_curve, color=curve_color, linewidth=1.2)
+
+        if has_std_dev := (len(group) > 3):
+            std_dev = np.array(group[3]) * np.sqrt(2) * 100  # Estimate std of A-B/A = sqrt(2)*std(A)/avg(A)
+            # Calculate upper and lower bounds for 3σ (68.3% confidence)
+            upper_bound = I_curve + 3 * std_dev + vertical_offset
+            lower_bound = I_curve - 3 * std_dev + vertical_offset
+            # Plot the shaded area for ±3σ
+            ax.fill_between(
+                radial_distance,               
+                lower_bound,         
+                upper_bound,         
+                color="#9C8C9B",   
+                alpha=0.1,           # transparency level
+            )
+
+        time_tick_positions.append(vertical_offset)
+
+    # 5. Set Y-Axis Limits (to leave room for one extra offset on top and bottom)
+    y_limit_top = time_tick_positions[-1]  + vertical_step_PD
+    y_limit_bottom = time_tick_positions[0]- vertical_step_PD
+    ax.set_ylim(y_limit_bottom, y_limit_top)
+
+    # 6. Set up the Right-Hand (Time) Axis
+    ax_time = ax.twinx()
+    ax_time.set_ylim(ax.get_ylim()) 
+
+    # Calculate time
+    time_labels = [f"{group[0]:.3f} ps" for group in sorted_data]
+    ax_time.set_yticks(time_tick_positions)
+    ax_time.set_yticklabels(time_labels, fontsize=10, ha='left', va='center') # va='center' ensures perfect alignment with baseline
+    ax_time.tick_params(axis='y', length=0)
+    scale_labels = [f"{v:.0f}\\%" for v in time_tick_positions]
+
+    ax.set_yticks(time_tick_positions)
+    ax.set_yticklabels(scale_labels)
+    ax.tick_params(axis='y', which='major', length=5) 
+
+    ax.invert_yaxis()       # Now latest time is at the top
+    ax_time.invert_yaxis()
+    
+    # 8. Set Labels and Title
+    title = (f"Waterfall Plot of Data - Aligned\n")
+    ax.set_title(title, fontsize=14)
+    ax.set_xlabel('$x$ (Normalized Radial Distance)', fontsize=12)
+    ax.set_ylabel('intensity ($\%$)', fontsize=12, loc='top')
+    
+    ax.grid() # Turn off all default grid lines
+    plt.tight_layout()
+
+    if filename != '':
+        plt.savefig(filename)
+        print(f"Final aligned waterfall plot saved as '{filename}'")
+
+def plot_2D_colormap(tdat, pltname = 'Time-Resolved Spectral Heatmap'):
+    # 1. Sort and identify background
+    sorted_data = sorted(tdat, key=lambda x: x[0], reverse=False)
+    bg_group_1 = sorted_data[0] 
+    bg_group_2 = sorted_data[1]
+    
+    # bkg is the average intensity of the first two timestamps
+    bkg = (np.array(bg_group_1[1]) + np.array(bg_group_2[1])) / 2
+    r_grid = np.array(bg_group_1[2])
+
+    # 2. Extract arrays for plotting
+    energies = [row[0] for row in tdat]
+    # Create 2D array: Rows = Time/Energy, Cols = r
+    Z = np.array([np.array(row[1]) - bkg for row in tdat])
+
+    # 3. Plot
+    plt.figure(figsize=(10, 7))
+    # pcolormesh handles the energy vs r grid
+    mesh = plt.pcolormesh(r_grid, energies, Z, cmap='RdBu_r', shading='auto')
+
+    plt.colorbar(mesh, label='Ralative Intensity (Difference)')
+    plt.xlabel('Distance r (Å)')
+    plt.ylabel('Energy (Time)')
+    plt.title(pltname)
+
+    # Ensure 0 is the center of the color scale if data is symmetric
+    limit = np.max(np.abs(Z)) * 0.8
+    plt.clim(-limit, limit)
+
+    plt.show()     
